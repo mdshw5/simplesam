@@ -557,18 +557,19 @@ def decode_tag(tag_string):
 
     >>> decode_tag('YM:Z:#""9O"1@!J')
     ('YM', 'Z', '#""9O"1@!J')
+    >>> decode_tag('RG:Z:HLJJNADXX:1:GCCAAT.1')
+    ('RG', 'Z', 'HLJJNADXX:1:GCCAAT.1')
+    >>> decode_tag('XX:A::')
+    ('XX', 'A', ':')
     >>> decode_tag('XS:i:5')
     ('XS', 'i', 5)
     >>> decode_tag('XF:f:100.5')
     ('XF', 'f', 100.5)
     """
-    try:
-        tag, data_type, data = tag_string.split(':')
-    except ValueError:
-        match = re.match(r'([A-Z]{2}):([iZfHB]):(\S+)', tag_string)
-        tag = match.group(1)
-        data_type = match.group(2)
-        data = match.group(3)
+    parts = tag_string.split(':', 2)
+    if len(parts) != 3:
+        raise NotImplementedError("Tag {0} cannot be parsed.".format(tag_string))
+    tag, data_type, data = parts
     if data_type == 'i':
         return (tag, data_type, int(data))
     elif data_type == 'Z':
