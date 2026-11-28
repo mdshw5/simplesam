@@ -230,7 +230,7 @@ class Reader(object):
 
 
 class Writer(object):
-    """ Write SAM/BAM format file from :class:`.Sam` objects. """
+    """ Write a SAM format file from :class:`.Sam` objects. """
     def __init__(self, f, header=None):
         try:
             _, ext = os.path.splitext(f.name)
@@ -335,8 +335,8 @@ class Sam(GenomicOrder):
         return "Sam({0}:{1}:{2})".format(self.rname, self.pos, self.qname)
 
     def __len__(self):
-        """ Returns the length of the portion of ``self.seq`` aligned to the reference. Unaligned reads will
-        have len() == 0. Insertions (I) and soft-clipped portions (S) will not contribute to the aligned length.
+        """ Return the reference span of the CIGAR, including deletions and reference skips.
+        A ``*`` CIGAR has length 0. Insertions and soft clips do not contribute.
 
         >>> x = Sam(cigar='8M2I4M1D3M4S')
         >>> len(x)
@@ -345,8 +345,7 @@ class Sam(GenomicOrder):
         return sum(c[0] for c in self.cigars if c[1] in self._cigar_ref)
 
     def __getitem__(self, tag):
-        """ Retreives the SAM tag named "tag" as a tuple: (tag_name, data). The
-        data type of the tag is interpreted as the proper Python object type.
+        """ Retrieve the value of the SAM tag named ``tag`` as a Python object.
 
         >>> x = Sam(tags=['NM:i:0', 'ZZ:Z:xyz'])
         >>> x['NM']
@@ -395,10 +394,10 @@ class Sam(GenomicOrder):
                 raise ValueError("CIGAR operation %s in record %s is invalid." % (op[1], self.qname))
 
     def gapped(self, attr, gap_char='-'):
-        """ Return a :class:`.Sam` sequence attribute or tag with all
-        deletions in the reference sequence represented as 'gap_char' and all
-        insertions in the reference sequence removed. A sequence could
-        be :class:``Sam.seq``, ``Sam.qual``, or any :class:`.Sam` tag that
+        """ Return a :class:`.Sam` sequence attribute or tag with deletions and
+        reference skips represented by ``gap_char`` and insertions and soft
+        clips removed. A sequence could
+        be ``Sam.seq``, ``Sam.qual``, or any :class:`.Sam` tag that
         represents an aligned sequence, such as a methylation tag for bisulfite
         sequencing libraries.
 
@@ -430,7 +429,7 @@ class Sam(GenomicOrder):
         return ''.join(gapped)
 
     def parse_md(self):
-        """ Return the ungapped reference sequence from the MD tag, if present.
+        """ Return the reference sequence as a list, reconstructed from the MD tag and CIGAR.
         """
         try:
             return self._cache['parse_md']
@@ -553,7 +552,8 @@ def encode_tag(tag, data):
 
 def decode_tag(tag_string):
     """ Parse a SAM format tag to a (tag, type, data) tuple. Python object
-    types for data are set using the type code. Supported type codes are: A, i, f, Z, H, B
+    types for data are set using the type code. Supported types are A, i, f, and Z;
+    H and B raise ``NotImplementedError``.
 
     >>> decode_tag('YM:Z:#""9O"1@!J')
     ('YM', 'Z', '#""9O"1@!J')
