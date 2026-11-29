@@ -40,3 +40,43 @@ def test_alignment_cigar_and_coordinates(simplesam_module):
     assert len(record) == 6
     assert record.gapped('seq') == 'ACTT-G'
     assert list(record.coords) == [10, 11, 12, 13, 14, 15]
+
+
+def test_round_trip_without_optional_tags(tmp_path, simplesam_module):
+    sam_text = (
+        '@HD\tVN:1.6\tSO:coordinate\n'
+        '@SQ\tSN:chr1\tLN:1000\n'
+        'read1\t0\tchr1\t10\t60\t4M\t*\t0\t0\tACGT\tIIII\n'
+    )
+    reader = simplesam_module.Reader(StringIO(sam_text))
+    record = next(reader)
+    reader.close()
+
+    output_path = tmp_path / 'no_tags.sam'
+    with output_path.open('w') as output:
+        writer = simplesam_module.Writer(output, reader.header)
+        writer.write(record)
+
+    assert output_path.read_text() == sam_text
+
+    with output_path.open('r') as reread_file:
+        rereader = simplesam_module.Reader(reread_file)
+        reread_record = next(rereader)
+        assert reread_record.tags == {}
+        assert str(reread_record) == 'read1\t0\tchr1\t10\t60\t4M\t*\t0\t0\tACGT\tIIII\n'
+
+
+def test_str_omits_cleared_tags(simplesam_module):
+    record = simplesam_module.Sam(
+        qname='read1',
+        flag=0,
+        rname='chr1',
+        pos=10,
+        mapq=60,
+        cigar='4M',
+        seq='ACGT',
+        qual='IIII',
+        tags=['NM:i:1'],
+    )
+    record.tags.clear()
+    assert str(record) == 'read1\t0\tchr1\t10\t60\t4M\t*\t0\t0\tACGT\tIIII\n'
