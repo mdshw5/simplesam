@@ -315,22 +315,24 @@ class Sam(GenomicOrder):
     def __str__(self):
         """ Returns the string representation of a SAM entry. Correspondes to one line
         in the on-disk format of a SAM file. """
+        fields = [
+            self.qname,
+            str(self.flag),
+            self.rname,
+            str(self.pos),
+            str(self.mapq),
+            self.cigar,
+            self.rnext,
+            str(self.pnext),
+            str(self.tlen),
+            self.seq,
+            self.qual,
+        ]
         if self.tags:
-            tag_fields = '\t'.join([encode_tag(tag, self.tags[tag]) for tag in sorted(self.tags.keys())])
-        else:
-            tag_fields = '\t'.join(self._tags)
-        return '{0}\t{1}\t{2}\t{3}\t{4}\t{5}\t{6}\t{7}\t{8}\t{9}\t{10}\t{11}\n'.format(self.qname,
-                                                                                     str(self.flag),
-                                                                                     self.rname,
-                                                                                     str(self.pos),
-                                                                                     str(self.mapq),
-                                                                                     self.cigar,
-                                                                                     self.rnext,
-                                                                                     str(self.pnext),
-                                                                                     str(self.tlen),
-                                                                                     self.seq,
-                                                                                     self.qual,
-                                                                                     tag_fields)
+            fields.extend(
+                encode_tag(tag, self.tags[tag]) for tag in sorted(self.tags.keys())
+            )
+        return '\t'.join(fields) + '\n'
     def __repr__(self):
         return "Sam({0}:{1}:{2})".format(self.rname, self.pos, self.qname)
 
