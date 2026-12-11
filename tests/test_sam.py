@@ -80,3 +80,31 @@ def test_str_omits_cleared_tags(simplesam_module):
     )
     record.tags.clear()
     assert str(record) == 'read1\t0\tchr1\t10\t60\t4M\t*\t0\t0\tACGT\tIIII\n'
+
+
+def test_gapped_rejects_huge_reference_span(simplesam_module):
+    import pytest
+
+    record = simplesam_module.Sam(
+        qname='r1', flag=0, rname='chr1', pos=1, cigar='1M2000000000D',
+        seq='A', qual='I', tags=['MD:Z:1'],
+    )
+
+    with pytest.raises(ValueError):
+        record.gapped('seq')
+    with pytest.raises(ValueError):
+        record.parse_md()
+
+
+def test_gapped_max_gap_is_configurable(simplesam_module):
+    import pytest
+
+    record = simplesam_module.Sam(
+        qname='r1', flag=0, rname='chr1', pos=1, cigar='1M5D1M',
+        seq='AC', qual='II',
+    )
+
+    assert record.gapped('seq') == 'A-----C'
+    assert record.gapped('seq', max_gap=5) == 'A-----C'
+    with pytest.raises(ValueError):
+        record.gapped('seq', max_gap=4)
