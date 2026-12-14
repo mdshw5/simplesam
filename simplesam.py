@@ -280,6 +280,9 @@ class Writer(object):
         self.file.close()
 
 
+MAX_GAP = 10000000  # default cap on total D/N bases materialised by Sam.gapped
+
+
 class Sam(GenomicOrder):
     """ Object representation of a SAM entry. """
     # https://github.com/samtools/hts-specs/blob/da805be01e2ceaaa69fdde9f33c5377bf9ee6369/SAMv1.tex#L383
@@ -395,7 +398,7 @@ class Sam(GenomicOrder):
             else:
                 raise ValueError("CIGAR operation %s in record %s is invalid." % (op[1], self.qname))
 
-    def gapped(self, attr, gap_char='-'):
+    def gapped(self, attr, gap_char='-', max_gap=MAX_GAP):
         """ Return a :class:`.Sam` sequence attribute or tag with deletions and
         reference skips represented by ``gap_char`` and insertions and soft
         clips removed. A sequence could
@@ -409,7 +412,12 @@ class Sam(GenomicOrder):
         >>> x = Sam(*'r001\t99\tref\t7\t30\t8M2I4M1D3M\t=\t37\t39\tTTAGATAAAGGATACTG\t*'.split(), tags=['ZM:Z:.........M....M.M'])
         >>> x.gapped('ZM')
         '............-M.M'
+
+        A ``ValueError`` is raised if the total reference-only (D/N) span
+        exceeds ``max_gap`` (pass ``None`` to disable the limit).
         """
+        if max_gap is not None and sum(n for n, t in self.cigars if t in self._cigar_ref_only) > max_gap:
+            raise ValueError("Reference-only CIGAR span in record %s exceeds %d bases." % (self.qname, max_gap))
         try:
             ungapped = getattr(self, attr)
         except AttributeError:
