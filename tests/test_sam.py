@@ -108,3 +108,23 @@ def test_gapped_max_gap_is_configurable(simplesam_module):
     assert record.gapped('seq', max_gap=5) == 'A-----C'
     with pytest.raises(ValueError):
         record.gapped('seq', max_gap=4)
+
+
+def test_subsample_starts_at_first_read(simplesam_module):
+    lines = ['@SQ\tSN:chr1\tLN:1000\n']
+    for i in range(6):
+        lines.append('r{}\t0\tchr1\t{}\t30\t4M\t*\t0\t0\tACGT\tIIII\tXX:Z:ab\n'.format(i, i + 1))
+    sam_text = ''.join(lines)
+
+    def names(n):
+        reader = simplesam_module.Reader(StringIO(sam_text))
+        return [sam.qname for sam in reader.subsample(n)]
+
+    assert names(1) == ['r0', 'r1', 'r2', 'r3', 'r4', 'r5']
+    assert names(2) == ['r0', 'r2', 'r4']
+    assert names(4) == ['r0', 'r4']
+
+    reader = simplesam_module.Reader(StringIO(sam_text))
+    record = next(reader.subsample(2))
+    assert record.tags == {'XX': 'ab'}
+    assert str(record) == lines[1]
