@@ -182,12 +182,9 @@ class Reader(object):
     def subsample(self, n):
         """ Returns an interator that draws every nth read from
         the input file. Returns :class:`.Sam`. """
-        for i, line in enumerate(self.f):
+        for i, sam in enumerate(self):
             if i % n == 0:
-                fields = line.split('\t')
-                required = fields[:11]
-                tags = fields[11:]
-                yield Sam(*required, tags=tags)
+                yield sam
 
     def header_as_dict(self, header):
         """ Parse the header list and return a nested dictionary. """
